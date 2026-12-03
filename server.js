@@ -135,6 +135,6 @@ connectDatabase().catch((error) => {
   console.warn(error.message || error);
 });
 
-app.listen(PORT, () => {
-  console.log(`EcoTrack server running at http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`EcoTrack server running on port ${PORT}`);
 });
