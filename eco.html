@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoTrack — Personal Carbon Footprint Tracker</title>
+    <style>
+      :root {
+        --bg: #f4f9f4;
+        --surface: #ffffff;
+        --surface-alt: #edf7ee;
+        --primary: #1d9d63;
+        --primary-dark: #12794c;
+        --primary-soft: #dff7eb;
+        --yellow: #f4c95d;
+        --danger: #e8816a;
+        --text: #18322c;
+        --muted: #5f706b;
+        --border: #dfece5;
+        --shadow: 0 18px 30px rgba(24, 50, 44, 0.08);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: linear-gradient(180deg, #f3faf5 0%, #edf5f2 100%);
+        color: var(--text);
+      }
+
+      body { min-height: 100vh; }
+
+      button, input, select {
+        font: inherit;
+      }
+
+      .app-shell {
+        max-width: 520px;
+        margin: 0 auto;
+        min-height: 100vh;
+        background: rgba(255,255,255,0.55);
+        box-shadow: inset 0 0 0 1px rgba(21,55,41,0.04);
+        position: relative;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(244,249,244,0.88);
+        backdrop-filter: blur(12px);
+        padding: 14px 18px;
+        border-bottom: 1px solid rgba(24, 50, 44, 0.05);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--primary), #7cd8a3);
+        color: white;
+        font-weight: 800;
+      }
+
+      .screen {
+        display: none;
+        padding: 18px 18px 92px;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      .hero {
+        background: linear-gradient(135deg, #145a3d, #1d9d63 68%, #7cd8a3);
+        color: white;
+        border-radius: 26px;
+        padding: 22px 20px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero h1 {
+        margin: 0 0 10px;
+        font-size: 1.1rem;
+        font-weight: 700;
+      }
+
+      .hero .big {
+        font-size: 2.2rem;
+        font-weight: 800;
+        margin: 6px 0 8px;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .muted-light { color: rgba(255,255,255,0.78); }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: rgba(255,255,255,0.14);
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-size: 0.8rem;
+      }
+
+      .section {
+        margin-top: 18px;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .section-header h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        font-weight: 700;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .mini-stat {
+        background: var(--surface-alt);
+        border-radius: 16px;
+        padding: 14px 12px;
+      }
+
+      .mini-stat .label {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      .mini-stat .value {
+        font-size: 1.15rem;
+        font-weight: 800;
+      }
+
+      .chart-wrap {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 14px;
+        align-items: center;
+      }
+
+      .donut {
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        background: conic-gradient(
+          var(--primary) 0 52%,
+          #75d5a0 52% 79%,
+          #a7e7c1 79% 92%,
+          #c8f2d6 92% 100%
+        );
+        position: relative;
+        margin: 0 auto;
+      }
+
+      .donut::after {
+        content: "";
+        position: absolute;
+        inset: 20px;
+        background: white;
+        border-radius: 50%;
+      }
+
+      .donut-center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 1;
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+
+      .legend-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .legend-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .bar-chart {
+        display: flex;
+        align-items: end;
+        height: 140px;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .bar-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: end;
+        gap: 8px;
+        height: 100%;
+      }
+
+      .bar {
+        width: 100%;
+        border-radius: 10px 10px 0 0;
+        background: linear-gradient(180deg, #7cd8a3, var(--primary));
+        min-height: 18px;
+      }
+
+      .bar-label {
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      .panel-link {
+        color: var(--primary-dark);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      .auth-card {
+        background: rgba(255,255,255,0.9);
+        border-radius: 26px;
+        padding: 22px 18px;
+        border: 1px solid rgba(29,157,99,0.08);
+      }
+
+      .auth-header {
+        text-align: center;
+        margin-bottom: 18px;
+      }
+
+      .auth-header h2 {
+        font-size: 1.7rem;
+        margin: 0 0 8px;
+      }
+
+      .auth-header p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .form-grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .field {
+        display: grid;
+        gap: 7px;
+      }
+
+      .field label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+
+      .field input, .field select, .field textarea {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #f9fcfb;
+        padding: 12px 14px;
+        color: var(--text);
+      }
+
+      .primary-btn, .secondary-btn, .ghost-btn {
+        border: none;
+        border-radius: 14px;
+        padding: 12px 18px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+      }
+
+      .primary-btn:hover, .secondary-btn:hover, .ghost-btn:hover { transform: translateY(-1px); }
+
+      .primary-btn {
+        background: linear-gradient(135deg, var(--primary), #32b571);
+        color: white;
+        width: 100%;
+      }
+
+      .secondary-btn {
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        width: 100%;
+      }
+
+      .ghost-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+        width: 100%;
+      }
+
+      .switch-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0;
+      }
+
+      .toggle {
+        width: 42px;
+        height: 24px;
+        border-radius: 999px;
+        background: #dbe6df;
+        position: relative;
+        transition: 0.2s ease;
+      }
+
+      .toggle::after {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: white;
+        top: 3px;
+        left: 3px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        transition: 0.2s ease;
+      }
+
+      .toggle.on {
+        background: var(--primary);
+      }
+
+      .toggle.on::after { left: 21px; }
+
+      .pill-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        font-size: 0.78rem;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .pill.active {
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        border-color: rgba(29,157,99,0.18);
+      }
+
+      .list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+      }
+
+      .list-item strong { display: block; }
+
+      .list-item small { color: var(--muted); }
+
+      .amount {
+        font-weight: 800;
+        color: var(--primary-dark);
+      }
+
+      .recommendation {
+        background: linear-gradient(180deg, #ffffff, #f5fff7);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+
+      .recommendation h4 {
+        margin: 0 0 8px;
+        font-size: 0.95rem;
+      }
+
+      .recommendation p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .challenge-card {
+        background: linear-gradient(180deg, #fffef8, #f9f8ee);
+        border: 1px solid rgba(244, 201, 93, 0.4);
+        border-radius: 18px;
+        padding: 16px;
+      }
+
+      .challenge-card .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .points-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 54px;
+        height: 30px;
+        border-radius: 999px;
+        background: #fff0b3;
+        color: #8d6700;
+        font-weight: 800;
+      }
+
+      .leaderboard-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        margin-top: 10px;
+      }
+
+      .rank {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        background: var(--primary-soft);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        color: var(--primary-dark);
+      }
+
+      .profile-summary {
+        background: linear-gradient(135deg, #eaf7ef, #edf7ee);
+        border-radius: 20px;
+        padding: 18px;
+        border: 1px solid rgba(29,157,99,0.08);
+      }
+
+      .bottom-nav {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 12px;
+        width: min(520px, calc(100% - 20px));
+        border-radius: 20px;
+        background: rgba(13, 30, 23, 0.94);
+        color: white;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        padding: 8px 10px;
+        gap: 6px;
+        box-shadow: 0 12px 30px rgba(0,0,0,0.16);
+      }
+
+      .nav-item {
+        background: transparent;
+        color: rgba(255,255,255,0.7);
+        border: none;
+        padding: 10px 8px 8px;
+        border-radius: 12px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .nav-item.active {
+        background: rgba(255,255,255,0.12);
+        color: white;
+      }
+
+      .hidden { display: none !important; }
+
+      .tint-green { color: var(--primary-dark); }
+      .tint-warning { color: #b57700; }
+      .tint-danger { color: var(--danger); }
+      .strong { font-weight: 800; }
+      .text-center { text-align: center; }
+      .mt-8 { margin-top: 8px; }
+      .meta { color: var(--muted); font-size: 0.82rem; }
+
+      @media (min-width: 700px) {
+        .app-shell {
+          max-width: 900px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar hidden" id="topbar">
+        <div class="brand">
+          <div class="brand-mark">E</div>
+          <span>EcoTrack</span>
+        </div>
+        <div class="chip">Current month</div>
+      </header>
+
+      <main>
+        <section id="screen-splash" class="screen active">
+          <div class="auth-card" style="margin-top: 110px; text-align: center;">
+            <div class="brand" style="justify-content: center; margin-bottom: 18px;">
+              <div class="brand-mark">E</div>
+              <span style="font-size: 1.4rem;">EcoTrack</span>
+            </div>
+            <h1 style="margin: 0 0 8px; font-size: 2.1rem;">Track your impact.</h1>
+            <p class="meta" style="margin: 0 0 20px;">Improve your footprint, one practical step at a time.</p>
+            <div class="chip" style="justify-content: center; margin: 0 auto;">“Track your impact. Improve your footprint.”</div>
+          </div>
+        </section>
+
+        <section id="screen-auth" class="screen">
+          <div class="auth-card">
+            <div class="auth-header">
+              <h2>Welcome back</h2>
+              <p>Track your monthly emissions and reduce your footprint with simple, practical habits.</p>
+            </div>
+
+            <div class="pill-row" style="margin-bottom: 14px;">
+              <button class="pill active" type="button" data-auth-tab="login">Login</button>
+              <button class="pill" type="button" data-auth-tab="signup">Sign up</button>
+            </div>
+
+            <div id="auth-login">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="login-email">Email</label>
+                  <input id="login-email" type="email" value="demo@ecotrack.test" />
+                </div>
+                <div class="field">
+                  <label for="login-password">Password</label>
+                  <input id="login-password" type="password" value="demo123" />
+                </div>
+                <button class="primary-btn" type="button" id="login-btn">Login</button>
+              </div>
+            </div>
+
+            <div id="auth-signup" class="hidden">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="signup-name">Full name</label>
+                  <input id="signup-name" type="text" placeholder="Your name" />
+                </div>
+                <div class="field">
+                  <label for="signup-email">Email</label>
+                  <input id="signup-email" type="email" placeholder="name@example.com" />
+                </div>
+                <div class="field">
+                  <label for="signup-password">Password</label>
+                  <input id="signup-password" type="password" placeholder="Choose a password" />
+                </div>
+                <button class="primary-btn" type="button" id="signup-btn">Create account</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-onboarding" class="screen">
+          <div class="section-header">
+            <h3>Environmental profile</h3>
+            <span class="badge">Step 1 of 2</span>
+          </div>
+
+          <div class="card">
+            <div class="form-grid">
+              <div class="field">
+                <label for="profile-name">Name</label>
+                <input id="profile-name" type="text" placeholder="Full name" />
+              </div>
+              <div class="field">
+                <label for="profile-age">Age range</label>
+                <select id="profile-age">
+                  <option value="18-24">18-24</option>
+                  <option value="25-34">25-34</option>
+                  <option value="35-44">35-44</option>
+                  <option value="45-54">45-54</option>
+                  <option value="55+">55+</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="profile-city">City / general location</label>
+                <input id="profile-city" type="text" placeholder="Pune, India" />
+              </div>
+              <div class="field">
+                <label for="profile-household">Household size (optional)</label>
+                <input id="profile-household" type="number" min="1" max="20" placeholder="3" />
+              </div>
+              <div class="field">
+                <label for="profile-units">Preferred units</label>
+                <select id="profile-units">
+                  <option value="metric">Metric</option>
+                  <option value="imperial">Imperial</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="profile-transport">Transportation info</label>
+                <select id="profile-transport">
+                  <option value="car">Car commuter</option>
+                  <option value="motorcycle">Motorcycle commuter</option>
+                  <option value="public">Public transport user</option>
+                  <option value="mixed">Mixed travel habits</option>
+                  <option value="walk-cycle">Mostly walking/cycling</option>
+                </select>
+              </div>
+
+              <div class="section">
+                <div class="section-header">
+                  <h3>Monthly electricity</h3>
+                </div>
+                <div class="field">
+                  <label for="electricity-kwh">Average monthly electricity consumption (kWh)</label>
+                  <input id="electricity-kwh" type="number" min="0" step="1" value="120" />
+                </div>
+                <div class="field">
+                  <label for="electricity-prev-kwh">Previous month usage (optional)</label>
+                  <input id="electricity-prev-kwh" type="number" min="0" step="1" placeholder="Optional" />
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-header">
+                  <h3>LPG / Cooking gas</h3>
+                </div>
+                <div class="field">
+                  <label for="lpg-size">Cylinder size</label>
+                  <select id="lpg-size">
+                    <option value="14.2">14.2 kg</option>
+                    <option value="19">19 kg</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="lpg-frequency">Usage frequency</label>
+                  <select id="lpg-frequency">
+                    <option value="30">1 cylinder every 30 days</option>
+                    <option value="20">1 cylinder every 20 days</option>
+                    <option value="45">1 cylinder every 45 days</option>
+                    <option value="60">1 cylinder every 60 days</option>
+                  </select>
+                </div>
+              </div>
+
+              <button class="primary-btn" type="button" id="finish-onboarding-btn">Continue to dashboard</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-home" class="screen">
+          <div class="hero">
+            <h1>What’s my environmental impact this month?</h1>
+            <div class="big"><span id="current-total">0</span><span style="font-size: 1rem;">kg CO₂e</span></div>
+            <div class="chip" id="trend-chip">Your estimated footprint is stable.</div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Monthly footprint</h3>
+              <span class="badge" id="month-label">Current month</span>
+            </div>
+            <div class="card">
+              <div class="chart-wrap">
+                <div class="donut" aria-label="Category breakdown donut chart">
+                  <div class="donut-center"><div id="donut-center-total">0</div></div>
+                </div>
+                <div class="legend-list" id="legend-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Impact summary</h3>
+              <a href="#" class="panel-link" onclick="return false;">View all</a>
+            </div>
+            <div class="stats-grid" id="stats-grid"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Monthly comparison</h3>
+            </div>
+            <div class="card">
+              <div id="comparison-text" class="strong"></div>
+              <div class="bar-chart" id="bar-chart"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-track" class="screen">
+          <div class="section-header">
+            <h3>Add activity</h3>
+            <span class="badge">Track</span>
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label for="activity-category">Activity category</label>
+              <select id="activity-category">
+                <option value="electricity">Electricity</option>
+                <option value="transport">Transportation</option>
+                <option value="lpg">LPG</option>
+                <option value="food">Food / Lifestyle</option>
+                <option value="flight">Flight</option>
+              </select>
+            </div>
+
+            <div id="activity-form"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Recent activity</h3>
+            </div>
+            <div class="list" id="recent-activities"></div>
+          </div>
+        </section>
+
+        <section id="screen-insights" class="screen">
+          <div class="section-header">
+            <h3>Insights</h3>
+            <span class="badge">Largest source</span>
+          </div>
+          <div class="card" id="largest-source-box"></div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Personalized recommendations</h3>
+            </div>
+            <div id="recommendations-box"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Reduction goal</h3>
+            </div>
+            <div class="card" id="goal-card"></div>
+          </div>
+        </section>
+
+        <section id="screen-challenges" class="screen">
+          <div class="section-header">
+            <h3>Challenges</h3>
+            <span class="badge" id="challenge-streak">7-day streak</span>
+          </div>
+          <div id="challenge-list" class="list"></div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Achievements</h3>
+            </div>
+            <div class="list" id="achievement-list"></div>
+          </div>
+        </section>
+
+        <section id="screen-profile" class="screen">
+          <div class="profile-summary">
+            <div class="section-header" style="margin-bottom: 0;">
+              <h3 id="profile-summary-name">Demo User</h3>
+              <span class="badge">Eco points: <span id="eco-points">520</span></span>
+            </div>
+            <div class="meta mt-8">Location: <span id="profile-location">Pune, India</span></div>
+          </div>
+
+          <div class="section">
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="profile-edit-name">Name</label>
+                  <input id="profile-edit-name" type="text" />
+                </div>
+                <div class="field">
+                  <label for="profile-edit-age">Age range</label>
+                  <select id="profile-edit-age">
+                    <option value="18-24">18-24</option>
+                    <option value="25-34">25-34</option>
+                    <option value="35-44">35-44</option>
+                    <option value="45-54">45-54</option>
+                    <option value="55+">55+</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="profile-edit-city">City</label>
+                  <input id="profile-edit-city" type="text" />
+                </div>
+                <div class="field">
+                  <label for="profile-edit-units">Preferred units</label>
+                  <select id="profile-edit-units">
+                    <option value="metric">Metric</option>
+                    <option value="imperial">Imperial</option>
+                  </select>
+                </div>
+                <button class="secondary-btn" type="button" id="save-profile-btn">Save profile</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="card">
+              <div class="switch-row">
+                <div>
+                  <strong>Location access</strong>
+                  <div class="meta">Optional GPS-assisted distance estimates</div>
+                </div>
+                <div class="toggle on" id="gps-toggle"></div>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <strong>Privacy mode</strong>
+                  <div class="meta">Hide personal activity details from public views</div>
+                </div>
+                <div class="toggle on" id="privacy-toggle"></div>
+              </div>
+              <button class="ghost-btn" type="button" style="margin-top: 12px;" id="delete-data-btn">Delete activity records</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <button class="ghost-btn" type="button" id="logout-btn">Logout</button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" id="bottom-nav">
+        <button class="nav-item active" data-screen="home">Home</button>
+        <button class="nav-item" data-screen="track">Track</button>
+        <button class="nav-item" data-screen="insights">Insights</button>
+        <button class="nav-item" data-screen="challenges">Challenges</button>
+        <button class="nav-item" data-screen="profile">Profile</button>
+      </nav>
+    </div>
+
+    <script>
+      const STORAGE_KEY = 'ecotrack-demo-state-v1';
+
+      const emissionFactors = {
+        electricity: { factor: 0.82, unit: 'kgCO2e/kWh', source: 'Representative public grid factor for demo use', notes: 'Update with local utility factors in production.' },
+        petrol: { factor: 2.31, unit: 'kgCO2e/L', source: 'Average petrol combustion factor', notes: 'This is an estimate for educational demo use.' },
+        diesel: { factor: 2.68, unit: 'kgCO2e/L', source: 'Average diesel combustion factor', notes: 'Use local values when available.' },
+        lpg: { factor: 2.98, unit: 'kgCO2e/kg', source: 'Typical LPG combustion factor', notes: 'Demo estimate only.' },
+        bus: { factor: 0.105, unit: 'kgCO2e/pkm', source: 'Average local public transport factor', notes: 'Passenger-kilometre estimate.' },
+        train: { factor: 0.041, unit: 'kgCO2e/pkm', source: 'Average rail factor', notes: 'Passenger-kilometre estimate.' },
+        auto: { factor: 0.12, unit: 'kgCO2e/pkm', source: 'Average auto/rickshaw factor', notes: 'Passenger-kilometre estimate.' },
+        flight: { factor: 0.00018, unit: 'kgCO2e/km', source: 'Approximate short-haul flight factor', notes: 'For demonstration and educational use only.' },
+        food: {
+          mostlyVegetarian: 350,
+          vegetarianDairy: 430,
+          occasionalMeat: 540,
+          regularMeat: 710,
+          highMeat: 900
+        }
+      };
+
+      const defaultState = {
+        currentUser: null,
+        users: [
+          {
+            id: 'demo-user',
+            name: 'Aarav Mehta',
+            email: 'demo@ecotrack.test',
+            password: 'demo123',
+            ageRange: '25-34',
+            city: 'Pune, India',
+            householdSize: 3,
+            preferredUnits: 'metric',
+            transportInfo: 'mixed',
+            electricityKwh: 120,
+            previousMonthKwh: 132,
+            lpgCylinderSize: 14.2,
+            lpgFrequencyDays: 30,
+            ecoPoints: 520,
+            gpsEnabled: true,
+            privacyMode: true,
+            createdAt: new Date().toISOString()
+          }
+        ],
+        selectedUserId: 'demo-user',
+        activities: [
+          { id: 'act-1', userId: 'demo-user', category: 'electricity', activityType: 'electricity', quantity: 120, unit: 'kWh', date: '2026-09-07', estimatedCO2e: 98.4 },
+          { id: 'act-2', userId: 'demo-user', category: 'transport', activityType: 'motorcycle', quantity: 28, unit: 'km', date: '2026-09-09', mode: 'Motorcycle', vehicleName: 'Royal Enfield Classic', estimatedCO2e: 18.2 },
+          { id: 'act-3', userId: 'demo-user', category: 'transport', activityType: 'bus', quantity: 15, unit: 'km', date: '2026-09-12', mode: 'Bus', estimatedCO2e: 1.6 },
+          { id: 'act-4', userId: 'demo-user', category: 'lpg', activityType: 'lpg', quantity: 1, unit: 'cylinder', date: '2026-09-14', estimatedCO2e: 42.3 },
+          { id: 'act-5', userId: 'demo-user', category: 'food', activityType: 'food', quantity: 1, unit: 'diet', date: '2026-09-16', estimatedCO2e: 430, dietProfile: 'vegetarianDairy' },
+          { id: 'act-6', userId: 'demo-user', category: 'transport', activityType: 'car', quantity: 35, unit: 'km', date: '2026-09-18', mode: 'Car', vehicleName: 'Swift DZire', estimatedCO2e: 17.8 }
+        ],
+        vehicles: [
+          { id: 'veh-1', userId: 'demo-user', name: 'Royal Enfield Classic', type: 'Motorcycle', fuelType: 'Petrol', mileage: 45 },
+          { id: 'veh-2', userId: 'demo-user', name: 'Swift DZire', type: 'Car', fuelType: 'Petrol', mileage: 18 }
+        ],
+        goals: [
+          { id: 'goal-1', userId: 'demo-user', targetReduction: 10, startDate: '2026-09-01', endDate: '2026-09-30', progress: 18.2, status: 'active' }
+        ],
+        monthlyHistory: [
+          { month: '2026-06', transportation: 140, electricity: 94, lpg: 52, food: 58, flight: 0, total: 344 },
+          { month: '2026-07', transportation: 155, electricity: 78, lpg: 46, food: 60, flight: 0, total: 339 },
+          { month: '2026-08', transportation: 163, electricity: 88, lpg: 54, food: 62, flight: 0, total: 367 },
+          { month: '2026-09', transportation: 149, electricity: 98, lpg: 42, food: 43, flight: 0, total: 332 }
+        ],
+        completedChallenges: ['first-step', 'seven-day-tracker']
+      };
+
+      const state = loadState();
+
+      class EmissionCalculationEngine {
+        static calculateMonthlyElectricity(kwh) {
+          return Number((Number(kwh || 0) * emissionFactors.electricity.factor).toFixed(1));
+        }
+
+        static calculateLpgCylinder(cylinderSizeKg, count = 1) {
+          const kg = Number(cylinderSizeKg || 0) * Number(count || 0);
+          return Number((kg * emissionFactors.lpg.factor).toFixed(1));
+        }
+
+        static calculateTransportTrip({ mode, distanceKm, vehicleMileage, fuelType }) {
+          const distance = Number(distanceKm || 0);
+          if (mode === 'Walking' || mode === 'Bicycle') return 0;
+
+          if (['Car', 'Motorcycle/Scooter', 'Auto/Rickshaw'].includes(mode)) {
+            const fuelTypeValue = fuelType || 'Petrol';
+            const mileage = Number(vehicleMileage || 18);
+            const fuelConsumed = distance / mileage;
+            const factor = fuelTypeValue === 'Diesel' ? emissionFactors.diesel.factor : emissionFactors.petrol.factor;
+            return Number((fuelConsumed * factor).toFixed(1));
+          }
+
+          if (mode === 'Bus') return Number((distance * emissionFactors.bus.factor).toFixed(1));
+          if (mode === 'Train') return Number((distance * emissionFactors.train.factor).toFixed(1));
+          if (mode === 'Auto/Rickshaw') return Number((distance * emissionFactors.auto.factor).toFixed(1));
+
+          return Number((distance * emissionFactors.bus.factor).toFixed(1));
+        }
+
+        static calculateFoodEmission(profile) {
+          return Number((emissionFactors.food[profile] || emissionFactors.food.mostlyVegetarian).toFixed(0));
+        }
+
+        static calculateFlightEmission(distanceKm, tripCount = 1) {
+          const emission = Number(distanceKm || 0) * emissionFactors.flight.factor * Number(tripCount || 1);
+          return Number(emission.toFixed(1));
+        }
+
+        static getMonthlyBreakdown(activities) {
+          const totals = { transportation: 0, electricity: 0, lpg: 0, food: 0, flight: 0 };
+
+          activities.filter((item) => item.userId === state.currentUser.id).forEach((item) => {
+            const category = item.category;
+            if (category === 'transport') totals.transportation += item.estimatedCO2e || 0;
+            if (category === 'electricity') totals.electricity += item.estimatedCO2e || 0;
+            if (category === 'lpg') totals.lpg += item.estimatedCO2e || 0;
+            if (category === 'food') totals.food += item.estimatedCO2e || 0;
+            if (category === 'flight') totals.flight += item.estimatedCO2e || 0;
+          });
+
+          return totals;
+        }
+
+        static getLargestSource(breakdown) {
+          const entries = Object.entries(breakdown);
+          return entries.sort((a, b) => b[1] - a[1])[0];
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function loadState() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) {
+          const mock = JSON.parse(JSON.stringify(defaultState));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(mock));
+          return mock;
+        }
+        return JSON.parse(saved);
+      }
+
+      function getCurrentUser() {
+        return state.users.find((user) => user.id === state.selectedUserId) || null;
+      }
+
+      function ensureUserLoggedIn() {
+        if (!getCurrentUser()) {
+          state.currentUser = null;
+          state.selectedUserId = defaultState.selectedUserId;
+          showScreen('auth');
+        } else {
+          state.currentUser = getCurrentUser();
+        }
+      }
+
+      function showScreen(screenName) {
+        document.querySelectorAll('.screen').forEach((screen) => {
+          screen.classList.toggle('active', screen.id === `screen-${screenName}`);
+        });
+
+        const navButtons = document.querySelectorAll('.nav-item');
+        navButtons.forEach((button) => {
+          button.classList.toggle('active', button.dataset.screen === screenName);
+        });
+
+        if (screenName !== 'auth' && screenName !== 'splash' && screenName !== 'onboarding') {
+          document.getElementById('topbar').classList.remove('hidden');
+        } else {
+          document.getElementById('topbar').classList.add('hidden');
+        }
+      }
+
+      function setAuthTab(tabName) {
+        const login = document.getElementById('auth-login');
+        const signup = document.getElementById('auth-signup');
+        const pills = document.querySelectorAll('[data-auth-tab]');
+
+        if (tabName === 'signup') {
+          login.classList.add('hidden');
+          signup.classList.remove('hidden');
+        } else {
+          login.classList.remove('hidden');
+          signup.classList.add('hidden');
+        }
+
+        pills.forEach((pill) => {
+          pill.classList.toggle('active', pill.dataset.authTab === tabName);
+        });
+      }
+
+      function hasUser(email) {
+        return state.users.some((user) => user.email.toLowerCase() === email.toLowerCase());
+      }
+
+      function registerUser() {
+        const name = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const password = document.getElementById('signup-password').value.trim();
+
+        if (!name || !email || !password) {
+          alert('Please enter your name, email, and password.');
+          return;
+        }
+
+        if (hasUser(email)) {
+          alert('An account with this email already exists. Please log in.');
+          return;
+        }
+
+        const newUser = {
+          id: `user-${Date.now()}`,
+          name,
+          email,
+          password,
+          ageRange: '25-34',
+          city: 'Not set',
+          householdSize: 1,
+          preferredUnits: 'metric',
+          transportInfo: 'mixed',
+          electricityKwh: 120,
+          previousMonthKwh: 0,
+          lpgCylinderSize: 14.2,
+          lpgFrequencyDays: 30,
+          ecoPoints: 120,
+          gpsEnabled: true,
+          privacyMode: true,
+          createdAt: new Date().toISOString()
+        };
+
+        state.users.push(newUser);
+        state.selectedUserId = newUser.id;
+        state.currentUser = newUser;
+        saveState();
+        renderProfile();
+        showScreen('onboarding');
+      }
+
+      function loginUser() {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value.trim();
+
+        const user = state.users.find((item) => item.email.toLowerCase() === email.toLowerCase() && item.password === password);
+        if (!user) {
+          alert('Incorrect email or password. Try the demo user or sign up.');
+          return;
+        }
+
+        state.selectedUserId = user.id;
+        state.currentUser = user;
+        saveState();
+        renderProfile();
+        renderDashboard();
+        renderInsights();
+        showScreen('home');
+      }
+
+      function logoutUser() {
+        state.selectedUserId = null;
+        state.currentUser = null;
+        saveState();
+        showScreen('auth');
+      }
+
+      function finishOnboarding() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        user.name = document.getElementById('profile-name').value.trim() || user.name;
+        user.ageRange = document.getElementById('profile-age').value || user.ageRange;
+        user.city = document.getElementById('profile-city').value.trim() || user.city;
+        user.householdSize = Number(document.getElementById('profile-household').value || 1);
+        user.preferredUnits = document.getElementById('profile-units').value || user.preferredUnits;
+        user.transportInfo = document.getElementById('profile-transport').value || user.transportInfo;
+        user.electricityKwh = Number(document.getElementById('electricity-kwh').value || 0);
+        user.previousMonthKwh = Number(document.getElementById('electricity-prev-kwh').value || 0);
+        user.lpgCylinderSize = Number(document.getElementById('lpg-size').value || 14.2);
+        user.lpgFrequencyDays = Number(document.getElementById('lpg-frequency').value || 30);
+
+        const electricityActivity = {
+          id: `act-${Date.now()}-elec`,
+          userId: user.id,
+          category: 'electricity',
+          activityType: 'electricity',
+          quantity: user.electricityKwh,
+          unit: 'kWh',
+          date: new Date().toISOString(),
+          estimatedCO2e: EmissionCalculationEngine.calculateMonthlyElectricity(user.electricityKwh)
+        };
+
+        const lpgActivity = {
+          id: `act-${Date.now()}-lpg`,
+          userId: user.id,
+          category: 'lpg',
+          activityType: 'lpg',
+          quantity: 1,
+          unit: 'cylinder',
+          date: new Date().toISOString(),
+          estimatedCO2e: EmissionCalculationEngine.calculateLpgCylinder(user.lpgCylinderSize, 1)
+        };
+
+        state.activities.push(electricityActivity, lpgActivity);
+        user.ecoPoints = (user.ecoPoints || 0) + 80;
+        saveState();
+        renderDashboard();
+        renderTrack();
+        renderInsights();
+        renderChallenges();
+        renderProfile();
+        showScreen('home');
+      }
+
+      function renderProfile() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        document.getElementById('profile-summary-name').textContent = user.name;
+        document.getElementById('profile-location').textContent = user.city;
+        document.getElementById('eco-points').textContent = user.ecoPoints || 0;
+
+        document.getElementById('profile-edit-name').value = user.name;
+        document.getElementById('profile-edit-age').value = user.ageRange;
+        document.getElementById('profile-edit-city').value = user.city;
+        document.getElementById('profile-edit-units').value = user.preferredUnits;
+
+        document.getElementById('profile-name').value = user.name;
+        document.getElementById('profile-age').value = user.ageRange;
+        document.getElementById('profile-city').value = user.city;
+        document.getElementById('profile-household').value = user.householdSize || 1;
+        document.getElementById('profile-units').value = user.preferredUnits;
+        document.getElementById('profile-transport').value = user.transportInfo;
+        document.getElementById('electricity-kwh').value = user.electricityKwh || 120;
+        document.getElementById('electricity-prev-kwh').value = user.previousMonthKwh || '';
+        document.getElementById('lpg-size').value = String(user.lpgCylinderSize || 14.2);
+        document.getElementById('lpg-frequency').value = String(user.lpgFrequencyDays || 30);
+
+        document.getElementById('gps-toggle').classList.toggle('on', !!user.gpsEnabled);
+        document.getElementById('privacy-toggle').classList.toggle('on', !!user.privacyMode);
+      }
+
+      function formatKg(value) {
+        const num = Number(value || 0);
+        return `${num.toFixed(1)} kg`;
+      }
+
+      function renderDashboard() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const breakdown = EmissionCalculationEngine.getMonthlyBreakdown(state.activities);
+        const total = Object.values(breakdown).reduce((sum, item) => sum + item, 0);
+        const totalDisplay = `${total.toFixed(0)} kg CO₂e`;
+
+        document.getElementById('current-total').textContent = total.toFixed(0);
+        document.getElementById('donut-center-total').textContent = `${total.toFixed(0)}`;
+
+        const lastMonth = state.monthlyHistory[state.monthlyHistory.length - 2] || { total };
+        const change = ((total - lastMonth.total) / Math.max(lastMonth.total, 1)) * 100;
+        const comparisonText = `${change <= 0 ? '↓' : '↑'} ${Math.abs(change).toFixed(1)}% compared to last month`;
+        document.getElementById('comparison-text').textContent = comparisonText;
+
+        const trendChip = document.getElementById('trend-chip');
+        if (change < 0) {
+          trendChip.textContent = 'Your estimated footprint decreased this month.';
+          trendChip.style.background = 'rgba(255,255,255,0.12)';
+        } else if (change > 0) {
+          trendChip.textContent = 'Your estimated footprint increased this month.';
+          trendChip.style.background = 'rgba(255,255,255,0.12)';
+        } else {
+          trendChip.textContent = 'Your estimated footprint is stable.';
+        }
+
+        const percentMap = {
+          transportation: breakdown.transportation / Math.max(total, 1) * 100,
+          electricity: breakdown.electricity / Math.max(total, 1) * 100,
+          lpg: breakdown.lpg / Math.max(total, 1) * 100,
+          food: breakdown.food / Math.max(total, 1) * 100,
+          flight: breakdown.flight / Math.max(total, 1) * 100
+        };
+
+        const donut = document.querySelector('.donut');
+        const gradient = [
+          `var(--primary) 0 ${Math.max(percentMap.transportation, 0)}%`,
+          `#75d5a0 ${Math.max(percentMap.transportation, 0)}% ${Math.max(percentMap.transportation + percentMap.electricity, 0)}%`,
+          `#a7e7c1 ${Math.max(percentMap.transportation + percentMap.electricity, 0)}% ${Math.max(percentMap.transportation + percentMap.electricity + percentMap.lpg, 0)}%`,
+          `#c8f2d6 ${Math.max(percentMap.transportation + percentMap.electricity + percentMap.lpg, 0)}% 100%`
+        ].join(', ');
+        donut.style.background = `conic-gradient(${gradient})`;
+
+        const legend = document.getElementById('legend-list');
+        const entries = [
+          { name: 'Transportation', value: breakdown.transportation, color: 'var(--primary)' },
+          { name: 'Electricity', value: breakdown.electricity, color: '#75d5a0' },
+          { name: 'LPG', value: breakdown.lpg, color: '#a7e7c1' },
+          { name: 'Food/Lifestyle', value: breakdown.food, color: '#c8f2d6' }
+        ];
+
+        legend.innerHTML = entries.map((entry) => `
+          <div class="legend-item">
+            <div class="legend-left">
+              <span class="dot" style="background:${entry.color};"></span>
+              <span>${entry.name}</span>
+            </div>
+            <strong>${Math.round((entry.value / Math.max(total, 1)) * 100)}%</strong>
+          </div>
+        `).join('');
+
+        const statsGrid = document.getElementById('stats-grid');
+        statsGrid.innerHTML = `
+          <div class="mini-stat">
+            <div class="label">Transportation</div>
+            <div class="value">${breakdown.transportation.toFixed(0)} kg</div>
+          </div>
+          <div class="mini-stat">
+            <div class="label">Electricity</div>
+            <div class="value">${breakdown.electricity.toFixed(0)} kg</div>
+          </div>
+          <div class="mini-stat">
+            <div class="label">LPG</div>
+            <div class="value">${breakdown.lpg.toFixed(0)} kg</div>
+          </div>
+          <div class="mini-stat">
+            <div class="label">Food</div>
+            <div class="value">${breakdown.food.toFixed(0)} kg</div>
+          </div>
+        `;
+
+        const monthlyData = state.monthlyHistory.length ? state.monthlyHistory : [{ month: 'Sep', total }];
+        const barChart = document.getElementById('bar-chart');
+        const maxTotal = Math.max(...monthlyData.map((item) => item.total), 1);
+        barChart.innerHTML = monthlyData.slice(-6).map((item) => {
+          const height = (item.total / maxTotal) * 100;
+          return `
+            <div class="bar-col">
+              <div class="bar" style="height:${height}%;"></div>
+              <div class="bar-label">${item.month.replace('2026-', '')}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderTrack() {
+        const formWrap = document.getElementById('activity-form');
+        const category = document.getElementById('activity-category').value;
+
+        const commonFields = `
+          <div class="field">
+            <label for="track-date">Date</label>
+            <input id="track-date" type="date" value="${new Date().toISOString().split('T')[0]}" />
+          </div>
+        `;
+
+        let inner = '';
+
+        if (category === 'electricity') {
+          inner = `
+            ${commonFields}
+            <div class="field">
+              <label for="electricity-quantity">Monthly kWh consumed</label>
+              <input id="electricity-quantity" type="number" min="0" step="1" value="120" />
+            </div>
+            <button class="primary-btn" id="save-activity-btn" type="button">Save electricity activity</button>
+          `;
+        }
+
+        if (category === 'transport') {
+          inner = `
+            ${commonFields}
+            <div class="field">
+              <label for="transport-mode">Mode</label>
+              <select id="transport-mode">
+                <option value="Car">Car</option>
+                <option value="Motorcycle/Scooter">Motorcycle / Scooter</option>
+                <option value="Bus">Bus</option>
+                <option value="Train">Train</option>
+                <option value="Auto/Rickshaw">Auto / Rickshaw</option>
+                <option value="Bicycle">Bicycle</option>
+                <option value="Walking">Walking</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="transport-distance">Distance (km)</label>
+              <input id="transport-distance" type="number" min="0" step="0.1" value="15" />
+            </div>
+            <div class="field">
+              <label for="transport-vehicle">Vehicle used</label>
+              <select id="transport-vehicle">
+                <option value="Royal Enfield Classic">Royal Enfield Classic</option>
+                <option value="Swift DZire">Swift DZire</option>
+                <option value="Bus">Bus</option>
+                <option value="Train">Train</option>
+                <option value="None">No vehicle</option>
+              </select>
+            </div>
+            <button class="primary-btn" id="save-activity-btn" type="button">Save trip</button>
+          `;
+        }
+
+        if (category === 'lpg') {
+          inner = `
+            ${commonFields}
+            <div class="field">
+              <label for="lpg-cylinder-size">Cylinder size (kg)</label>
+              <input id="lpg-cylinder-size" type="number" min="1" step="0.1" value="14.2" />
+            </div>
+            <div class="field">
+              <label for="lpg-cylinders">Number of cylinders</label>
+              <input id="lpg-cylinders" type="number" min="0" step="1" value="1" />
+            </div>
+            <button class="primary-btn" id="save-activity-btn" type="button">Save LPG usage</button>
+          `;
+        }
+
+        if (category === 'food') {
+          inner = `
+            ${commonFields}
+            <div class="field">
+              <label for="food-profile">Diet profile</label>
+              <select id="food-profile">
+                <option value="mostlyVegetarian">Mostly vegetarian</option>
+                <option value="vegetarianDairy">Vegetarian with dairy</option>
+                <option value="occasionalMeat">Occasional meat</option>
+                <option value="regularMeat">Regular meat</option>
+                <option value="highMeat">High meat consumption</option>
+              </select>
+            </div>
+            <button class="primary-btn" id="save-activity-btn" type="button">Save dietary profile</button>
+          `;
+        }
+
+        if (category === 'flight') {
+          inner = `
+            ${commonFields}
+            <div class="field">
+              <label for="flight-origin">Origin</label>
+              <input id="flight-origin" type="text" value="Pune" />
+            </div>
+            <div class="field">
+              <label for="flight-destination">Destination</label>
+              <input id="flight-destination" type="text" value="Delhi" />
+            </div>
+            <div class="field">
+              <label for="flight-distance">Distance (km)</label>
+              <input id="flight-distance" type="number" min="0" step="10" value="1200" />
+            </div>
+            <div class="field">
+              <label for="flight-trips">Trips</label>
+              <input id="flight-trips" type="number" min="1" step="1" value="1" />
+            </div>
+            <button class="primary-btn" id="save-activity-btn" type="button">Save flight</button>
+          `;
+        }
+
+        formWrap.innerHTML = inner;
+
+        document.getElementById('save-activity-btn')?.addEventListener('click', saveActivityFromForm);
+      }
+
+      function saveActivityFromForm() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const category = document.getElementById('activity-category').value;
+        const date = document.getElementById('track-date')?.value || new Date().toISOString();
+        let estimate = 0;
+        let activityType = category;
+        let quantity = 0;
+        let unit = 'units';
+
+        if (category === 'electricity') {
+          quantity = Number(document.getElementById('electricity-quantity').value || 0);
+          unit = 'kWh';
+          estimate = EmissionCalculationEngine.calculateMonthlyElectricity(quantity);
+        }
+
+        if (category === 'transport') {
+          const mode = document.getElementById('transport-mode').value;
+          const distance = Number(document.getElementById('transport-distance').value || 0);
+          const vehicleName = document.getElementById('transport-vehicle').value;
+          const fuelType = 'Petrol';
+          const vehicleMileage = mode === 'Car' ? 18 : mode === 'Motorcycle/Scooter' ? 45 : 0;
+          activityType = mode;
+          quantity = distance;
+          unit = 'km';
+          estimate = EmissionCalculationEngine.calculateTransportTrip({ mode, distanceKm: distance, vehicleMileage, fuelType });
+
+          if (mode === 'Walking' || mode === 'Bicycle') {
+            estimate = 0;
+          }
+        }
+
+        if (category === 'lpg') {
+          const cylinderSize = Number(document.getElementById('lpg-cylinder-size').value || 0);
+          const cylinders = Number(document.getElementById('lpg-cylinders').value || 0);
+          quantity = cylinders;
+          unit = 'cylinder';
+          estimate = EmissionCalculationEngine.calculateLpgCylinder(cylinderSize, cylinders);
+        }
+
+        if (category === 'food') {
+          const profile = document.getElementById('food-profile').value;
+          quantity = 1;
+          unit = 'diet';
+          activityType = profile;
+          estimate = EmissionCalculationEngine.calculateFoodEmission(profile);
+        }
+
+        if (category === 'flight') {
+          const distance = Number(document.getElementById('flight-distance').value || 0);
+          const trips = Number(document.getElementById('flight-trips').value || 1);
+          quantity = distance;
+          unit = 'km';
+          activityType = 'flight';
+          estimate = EmissionCalculationEngine.calculateFlightEmission(distance, trips);
+        }
+
+        const activity = {
+          id: `act-${Date.now()}`,
+          userId: user.id,
+          category,
+          activityType,
+          quantity,
+          unit,
+          date,
+          estimatedCO2e: estimate,
+          mode: document.getElementById('transport-mode')?.value || null,
+          vehicleName: document.getElementById('transport-vehicle')?.value || null
+        };
+
+        state.activities.push(activity);
+        user.ecoPoints = (user.ecoPoints || 0) + 25;
+        saveState();
+        renderDashboard();
+        renderTrack();
+        renderInsights();
+        renderChallenges();
+        renderProfile();
+        showScreen('home');
+      }
+
+      function renderRecentActivities() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const items = state.activities
+          .filter((item) => item.userId === user.id)
+          .slice(-6)
+          .reverse();
+
+        const list = document.getElementById('recent-activities');
+        list.innerHTML = items.map((item) => `
+          <div class="list-item">
+            <div>
+              <strong>${item.category.toUpperCase()} • ${item.activityType}</strong>
+              <small>${new Date(item.date).toLocaleDateString()} • ${item.quantity} ${item.unit}</small>
+            </div>
+            <div class="amount">${item.estimatedCO2e.toFixed(0)} kg</div>
+          </div>
+        `).join('');
+      }
+
+      function renderInsights() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const breakdown = EmissionCalculationEngine.getMonthlyBreakdown(state.activities);
+        const [largestKey, largestValue] = EmissionCalculationEngine.getLargestSource(breakdown);
+        const largestLabel = {
+          transportation: 'Transportation',
+          electricity: 'Electricity',
+          lpg: 'LPG',
+          food: 'Food/Lifestyle',
+          flight: 'Flights'
+        }[largestKey] || 'Your activities';
+
+        document.getElementById('largest-source-box').innerHTML = `
+          <div class="section-header">
+            <h3>${largestLabel} is currently your largest estimated emission source.</h3>
+          </div>
+          <p class="meta">Your ${largestLabel.toLowerCase()} activity contributes approximately <span class="strong">${largestValue.toFixed(0)} kg CO₂e</span> this month.</p>
+        `;
+
+        const recommendations = {
+          transportation: [
+            'Consider public transport for selected trips and combine errands into one journey.',
+            'Walk or cycle for short distances where practical and safe.',
+            'Maintain proper tyre pressure and vehicle efficiency for lower fuel use.'
+          ],
+          electricity: [
+            'Reduce unnecessary appliance usage and switch off devices when not required.',
+            'Track monthly electricity consumption to spot gradual increases early.',
+            'Move to energy-efficient bulbs and appliances when replacements are needed.'
+          ],
+          lpg: [
+            'Use lids while cooking and avoid long pre-heating times to reduce gas use.',
+            'Keep flame size proportional to cookware size and maintain appliances properly.',
+            'Plan batch cooking to improve fuel efficiency.'
+          ],
+          food: [
+            'Increase plant-based meals where practical and reduce high-impact meat-heavy dishes.',
+            'Focus on seasonal and locally sourced meals to keep footprint lower.',
+            'Avoid unnecessary food waste as part of a lifestyle improvement plan.'
+          ],
+          flight: [
+            'Choose fewer high-impact flights when alternatives are practical.',
+            'Combine nearby trips and prefer rail or bus when possible.',
+            'Keep flight records so progress is visible over time.'
+          ]
+        };
+
+        const box = document.getElementById('recommendations-box');
+        const chosen = recommendations[largestKey] || recommendations.transportation;
+        box.innerHTML = chosen.slice(0, 3).map((text, index) => `
+          <div class="recommendation">
+            <h4>Recommendation ${index + 1}</h4>
+            <p>${text}</p>
+          </div>
+        `).join('');
+
+        const goalCard = document.getElementById('goal-card');
+        const goal = state.goals.find((item) => item.userId === user.id) || { targetReduction: 10, progress: 18.2 };
+        const targetAmount = totalFromActivities(user.id) * (goal.targetReduction / 100);
+        const progress = Math.min(goal.progress, targetAmount);
+
+        goalCard.innerHTML = `
+          <div class="section-header">
+            <h3>Current goal: ${goal.targetReduction}% reduction</h3>
+          </div>
+          <p class="meta">Target reduction: <span class="strong">${targetAmount.toFixed(1)} kg CO₂e</span></p>
+          <div class="meta">Progress: <span class="strong">${progress.toFixed(1)} kg reduced</span></div>
+          <div class="bar" style="height: 16px; width: ${Math.min((progress / targetAmount) * 100, 100)}%; background: linear-gradient(90deg, var(--primary), #7cd8a3); border-radius: 999px; margin-top: 12px;"></div>
+        `;
+      }
+
+      function totalFromActivities(userId) {
+        return state.activities.filter((item) => item.userId === userId).reduce((sum, item) => sum + Number(item.estimatedCO2e || 0), 0);
+      }
+
+      function renderChallenges() {
+        const user = getCurrentUser();
+        if (!user) return;
+
+        const challenges = [
+          { id: 'first-step', title: 'First Step', description: 'Complete your environmental profile.', points: 25, completed: state.completedChallenges.includes('first-step') },
+          { id: 'seven-day-tracker', title: '7-Day Tracker', description: 'Log activities for seven days in a row.', points: 50, completed: state.completedChallenges.includes('seven-day-tracker') },
+          { id: 'transport-habit', title: 'Public Transport Booster', description: 'Use public transportation twice this week.', points: 60, completed: false },
+          { id: 'goal-aim', title: 'Monthly Improver', description: 'Reduce your footprint compared with last month.', points: 100, completed: false }
+        ];
+
+        document.getElementById('challenge-list').innerHTML = challenges.map((challenge) => `
+          <div class="challenge-card">
+            <div class="top">
+              <strong>${challenge.title}</strong>
+              <span class="points-pill">+${challenge.points}</span>
+            </div>
+            <div class="meta">${challenge.description}</div>
+            <div class="switch-row" style="padding-bottom: 0;">
+              <span class="badge">${challenge.completed ? 'Completed' : 'Available'}</span>
+              <button class="ghost-btn" type="button" style="width: auto; padding: 8px 12px;">${challenge.completed ? 'Claimed' : 'Join'}</button>
+            </div>
+          </div>
+        `).join('');
+
+        const achievements = [
+          { title: 'First Step', earned: true },
+          { title: '7-Day Tracker', earned: true },
+          { title: 'Reduction Starter', earned: false },
+          { title: 'Eco Explorer', earned: false }
+        ];
+
+        document.getElementById('achievement-list').innerHTML = achievements.map((item) => `
+          <div class="list-item">
+            <div>
+              <strong>${item.title}</strong>
+              <small>${item.earned ? 'Unlocked' : 'In progress'}</small>
+            </div>
+            <div class="badge">${item.earned ? '✓' : '•'}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderLeaderboard() {
+        const users = state.users.map((user) => ({
+          name: user.name,
+          reduction: 18 + (Math.random() * 10)
+        }));
+
+        users.sort((a, b) => b.reduction - a.reduction);
+        const itemHtml = users.slice(0, 4).map((user, index) => `
+          <div class="leaderboard-item">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="rank">${index + 1}</div>
+              <div>
+                <strong>${user.name}</strong>
+                <div class="meta">Most improved</div>
+              </div>
+            </div>
+            <div class="strong">${user.reduction.toFixed(1)}%</div>
+          </div>
+        `).join('');
+
+        return itemHtml;
+      }
+
+      function viewLeaderboard() {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<div class="section-header"><h3>Most improved</h3></div>${renderLeaderboard()}`;
+        document.getElementById('screen-challenges').appendChild(card);
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('[data-auth-tab]').forEach((button) => {
+          button.addEventListener('click', () => setAuthTab(button.dataset.authTab));
+        });
+
+        document.getElementById('login-btn').addEventListener('click', loginUser);
+        document.getElementById('signup-btn').addEventListener('click', registerUser);
+        document.getElementById('finish-onboarding-btn').addEventListener('click', finishOnboarding);
+        document.getElementById('save-profile-btn').addEventListener('click', () => {
+          const user = getCurrentUser();
+          if (!user) return;
+          user.name = document.getElementById('profile-edit-name').value.trim() || user.name;
+          user.ageRange = document.getElementById('profile-edit-age').value || user.ageRange;
+          user.city = document.getElementById('profile-edit-city').value.trim() || user.city;
+          user.preferredUnits = document.getElementById('profile-edit-units').value || user.preferredUnits;
+          saveState();
+          renderProfile();
+          renderDashboard();
+          alert('Profile updated successfully.');
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', logoutUser);
+        document.getElementById('delete-data-btn').addEventListener('click', () => {
+          const user = getCurrentUser();
+          if (!user) return;
+          state.activities = state.activities.filter((item) => item.userId !== user.id);
+          saveState();
+          renderDashboard();
+          renderTrack();
+          renderInsights();
+          alert('Activity records deleted.');
+        });
+
+        document.getElementById('gps-toggle').addEventListener('click', () => {
+          const user = getCurrentUser();
+          if (!user) return;
+          user.gpsEnabled = !user.gpsEnabled;
+          document.getElementById('gps-toggle').classList.toggle('on', user.gpsEnabled);
+          saveState();
+        });
+
+        document.getElementById('privacy-toggle').addEventListener('click', () => {
+          const user = getCurrentUser();
+          if (!user) return;
+          user.privacyMode = !user.privacyMode;
+          document.getElementById('privacy-toggle').classList.toggle('on', user.privacyMode);
+          saveState();
+        });
+
+        document.getElementById('activity-category').addEventListener('change', renderTrack);
+        document.querySelectorAll('.nav-item').forEach((button) => {
+          button.addEventListener('click', () => {
+            const target = button.dataset.screen;
+            if (target === 'home') renderDashboard();
+            if (target === 'track') renderTrack();
+            if (target === 'insights') renderInsights();
+            if (target === 'challenges') renderChallenges();
+            if (target === 'profile') renderProfile();
+            showScreen(target);
+          });
+        });
+      }
+
+      function initializeApp() {
+        setAuthTab('login');
+        ensureUserLoggedIn();
+        renderProfile();
+        renderDashboard();
+        renderTrack();
+        renderRecentActivities();
+        renderInsights();
+        renderChallenges();
+        bindEvents();
+
+        const splash = document.getElementById('screen-splash');
+        setTimeout(() => {
+          const current = getCurrentUser();
+          if (current) {
+            renderDashboard();
+            showScreen('home');
+          } else {
+            showScreen('auth');
+          }
+        }, 1200);
+      }
+
+      document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+  </body>
+</html>

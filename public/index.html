@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoTrack</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar hidden" id="topbar">
+        <div class="brand">
+          <div class="brand-mark">E</div>
+          <span>EcoTrack</span>
+        </div>
+        <div class="chip">Current month</div>
+      </header>
+
+      <main>
+        <div id="toast" class="toast" aria-live="polite">Saved</div>
+
+        <section id="screen-splash" class="screen active">
+          <div class="auth-card splash-box">
+            <div class="brand brand-center">
+              <div class="brand-mark">E</div>
+              <span class="brand-name">EcoTrack</span>
+            </div>
+            <h1>Track your impact.</h1>
+            <p>Improve your footprint, one practical step at a time.</p>
+            <div class="chip slogan">“Track your impact. Improve your footprint.”</div>
+          </div>
+        </section>
+
+        <section id="screen-auth" class="screen">
+          <div class="auth-card">
+            <div class="auth-header">
+              <h2>Welcome back</h2>
+              <p>Track your monthly emissions and reduce your footprint with simple, practical habits.</p>
+            </div>
+
+            <div class="pill-row">
+              <button class="pill active" type="button" data-auth-tab="login">Login</button>
+              <button class="pill" type="button" data-auth-tab="signup">Sign up</button>
+            </div>
+
+            <div id="auth-login" class="auth-panel">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Email</label>
+                  <input id="login-email" type="email" value="demo@ecotrack.test" />
+                </div>
+                <div class="field">
+                  <label>Password</label>
+                  <input id="login-password" type="password" value="demo123" />
+                </div>
+                <button class="primary-btn" id="login-btn">Login</button>
+              </div>
+            </div>
+
+            <div id="auth-signup" class="auth-panel hidden">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Full name</label>
+                  <input id="signup-name" type="text" placeholder="Your name" />
+                </div>
+                <div class="field">
+                  <label>Email</label>
+                  <input id="signup-email" type="email" placeholder="name@example.com" />
+                </div>
+                <div class="field">
+                  <label>Password</label>
+                  <input id="signup-password" type="password" placeholder="Choose a password" />
+                </div>
+                <button class="primary-btn" id="signup-btn">Create account</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-onboarding" class="screen">
+          <div class="section-header">
+            <h3>Environmental profile</h3>
+            <span class="badge">Initial setup</span>
+          </div>
+          <div class="card">
+            <div class="form-grid">
+              <div class="field">
+                <label>Name</label>
+                <input id="profile-name" type="text" placeholder="Your name" />
+              </div>
+              <div class="field">
+                <label>Age range</label>
+                <select id="profile-age">
+                  <option value="18-24">18-24</option>
+                  <option value="25-34">25-34</option>
+                  <option value="35-44">35-44</option>
+                  <option value="45-54">45-54</option>
+                  <option value="55+">55+</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>City / general location</label>
+                <input id="profile-city" type="text" placeholder="Pune, India" />
+              </div>
+              <div class="field">
+                <label>Household size</label>
+                <input id="profile-household" type="number" min="1" value="3" />
+              </div>
+              <div class="field">
+                <label>Preferred units</label>
+                <select id="profile-units">
+                  <option value="metric">Metric</option>
+                  <option value="imperial">Imperial</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Transportation info</label>
+                <select id="profile-transport">
+                  <option value="mixed">Mixed travel habits</option>
+                  <option value="car">Car commuter</option>
+                  <option value="motorcycle">Motorcycle commuter</option>
+                  <option value="public">Public transport user</option>
+                  <option value="walk-cycle">Mostly walking/cycling</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Average monthly electricity consumption (kWh)</label>
+                <input id="electricity-kwh" type="number" min="0" value="120" />
+              </div>
+              <div class="field">
+                <label>Previous month usage (optional)</label>
+                <input id="electricity-prev-kwh" type="number" min="0" placeholder="Optional" />
+              </div>
+              <div class="field">
+                <label>LPG cylinder size</label>
+                <select id="lpg-size">
+                  <option value="14.2">14.2 kg</option>
+                  <option value="19">19 kg</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>LPG usage frequency</label>
+                <select id="lpg-frequency">
+                  <option value="30">1 cylinder every 30 days</option>
+                  <option value="20">1 cylinder every 20 days</option>
+                  <option value="45">1 cylinder every 45 days</option>
+                  <option value="60">1 cylinder every 60 days</option>
+                </select>
+              </div>
+
+              <button class="primary-btn" id="finish-onboarding-btn">Continue to dashboard</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-home" class="screen">
+          <div class="hero">
+            <h1>What’s my environmental impact this month?</h1>
+            <div class="big-value"><span id="current-total">0</span><span class="unit">kg CO₂e</span></div>
+            <div class="chip" id="trend-chip">Your estimated footprint is stable.</div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Monthly footprint</h3>
+              <span class="badge" id="month-label">Current month</span>
+            </div>
+            <div class="card">
+              <div class="chart-wrap">
+                <div class="donut">
+                  <div class="donut-center"><span id="donut-center-total">0</span></div>
+                </div>
+                <div id="legend-list" class="legend-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Impact summary</h3>
+            </div>
+            <div id="stats-grid" class="stats-grid"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Monthly comparison</h3>
+            </div>
+            <div class="card">
+              <div id="comparison-text" class="strong"></div>
+              <div id="bar-chart" class="bar-chart"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="screen-track" class="screen">
+          <div class="section-header">
+            <h3>Add activity</h3>
+            <span class="badge">Track</span>
+          </div>
+          <div class="card">
+            <div class="field">
+              <label>Activity category</label>
+              <select id="activity-category">
+                <option value="electricity">Electricity</option>
+                <option value="transport">Transportation</option>
+                <option value="lpg">LPG</option>
+                <option value="food">Food / Lifestyle</option>
+                <option value="flight">Flight</option>
+              </select>
+            </div>
+            <div id="activity-form"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Recent activity</h3>
+            </div>
+            <div id="recent-activities" class="list"></div>
+          </div>
+        </section>
+
+        <section id="screen-insights" class="screen">
+          <div class="section-header">
+            <h3>Insights</h3>
+            <span class="badge">Largest source</span>
+          </div>
+          <div id="largest-source-box" class="card"></div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Personalized recommendations</h3>
+            </div>
+            <div id="recommendations-box"></div>
+          </div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Reduction goal</h3>
+            </div>
+            <div id="goal-card" class="card"></div>
+          </div>
+        </section>
+
+        <section id="screen-challenges" class="screen">
+          <div class="section-header">
+            <h3>Challenges</h3>
+            <span class="badge">7-day streak</span>
+          </div>
+          <div id="challenge-list" class="list"></div>
+
+          <div class="section">
+            <div class="section-header">
+              <h3>Achievements</h3>
+            </div>
+            <div id="achievement-list" class="list"></div>
+          </div>
+        </section>
+
+        <section id="screen-profile" class="screen">
+          <div class="profile-summary">
+            <div class="section-header profile-header">
+              <h3 id="profile-summary-name">Demo User</h3>
+              <span class="badge">Eco points: <span id="eco-points">0</span></span>
+            </div>
+            <div class="meta mt-8">Location: <span id="profile-location">Unknown</span></div>
+          </div>
+
+          <div class="section">
+            <div class="card">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Name</label>
+                  <input id="profile-edit-name" type="text" />
+                </div>
+                <div class="field">
+                  <label>Age range</label>
+                  <select id="profile-edit-age">
+                    <option value="18-24">18-24</option>
+                    <option value="25-34">25-34</option>
+                    <option value="35-44">35-44</option>
+                    <option value="45-54">45-54</option>
+                    <option value="55+">55+</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>City</label>
+                  <input id="profile-edit-city" type="text" />
+                </div>
+                <div class="field">
+                  <label>Preferred units</label>
+                  <select id="profile-edit-units">
+                    <option value="metric">Metric</option>
+                    <option value="imperial">Imperial</option>
+                  </select>
+                </div>
+                <button class="secondary-btn" id="save-profile-btn">Save profile</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="card">
+              <div class="switch-row">
+                <div>
+                  <strong>Location access</strong>
+                  <div class="meta">Optional GPS-assisted distance estimates</div>
+                </div>
+                <div class="toggle on" id="gps-toggle"></div>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <strong>Privacy mode</strong>
+                  <div class="meta">Hide personal activity details from public views</div>
+                </div>
+                <div class="toggle on" id="privacy-toggle"></div>
+              </div>
+              <button class="ghost-btn" id="delete-data-btn">Delete activity records</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <button class="ghost-btn" id="logout-btn">Logout</button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="bottom-nav" id="bottom-nav">
+        <button class="nav-item active" data-screen="home">Home</button>
+        <button class="nav-item" data-screen="track">Track</button>
+        <button class="nav-item" data-screen="insights">Insights</button>
+        <button class="nav-item" data-screen="challenges">Challenges</button>
+        <button class="nav-item" data-screen="profile">Profile</button>
+      </nav>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
