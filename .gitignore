@@ -144,3 +144,10 @@ __pycache__/
 *.pyc
 *.db
 data/db.json
+
+# macOS metadata files
+._*
+.DS_Store
+
+# Node modules
+node_modules/
